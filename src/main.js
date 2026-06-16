@@ -20,6 +20,8 @@ const updateBtn = document.getElementById("update-btn");
 const memoryDisplay = document.getElementById("memory-usage");
 const helpBtn = document.getElementById("help-btn");
 const searchWrapper = document.querySelector(".search-wrapper");
+const positionSlider = document.getElementById("position-slider");
+const positionDisplay = document.getElementById("position-display");
 const loaderHtml = `
   <div id="search-loader" class="loader-dots hidden">
     <div class="loader-dot"></div>
@@ -93,6 +95,7 @@ function getSettingsFocusables() {
     startupToggle.parentElement,
     clearRecentsBtn,
     resetPosBtn,
+    positionSlider,
     shortcutDisplay,
     updateBtn,
     helpBtn,
@@ -238,9 +241,31 @@ resetPosBtn.onclick = async () => {
   const defaultShortcut = PRESET_SHORTCUTS[0];
   await applyShortcut(defaultShortcut);
 
+  await invoke("set_window_y_percent", { percent: 30 });
+  if (positionSlider) positionSlider.value = 30;
+  if (positionDisplay) positionDisplay.textContent = "30% from top";
+
   await invoke("resize_window", { height: WINDOW_MAX_HEIGHT });
   lastWindowHeight = WINDOW_MAX_HEIGHT;
 };
+
+if (positionSlider && positionDisplay) {
+  positionSlider.addEventListener("input", async () => {
+    const percentage = parseInt(positionSlider.value, 10);
+    positionDisplay.textContent = `${percentage}% from top`;
+    await invoke("set_window_y_percent", { percent: percentage });
+  });
+}
+
+async function initPositionSetting() {
+  try {
+    const percentage = await invoke("get_window_y_percent");
+    if (positionSlider) positionSlider.value = percentage;
+    if (positionDisplay) positionDisplay.textContent = `${percentage}% from top`;
+  } catch (err) {
+    console.error("Position setting init error:", err);
+  }
+}
 
 async function checkUpdates(isAuto = false) {
   try {
@@ -1519,6 +1544,7 @@ if (startupToggle) {
 }
 
 initAutostart();
+initPositionSetting();
 
 if (helpBtn) {
   helpBtn.onclick = async (e) => {
